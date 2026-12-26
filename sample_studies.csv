@@ -1,0 +1,4 @@
+title,authors,year,DOI,abstract
+"Example study of a fictional intervention","A. Researcher; B. Scholar",2022,10.0000/example001,"Fictional abstract for testing the screening workflow."
+"Fictional observational study","C. Student; D. Investigator",2023,10.0000/example002,"This fictional record examines an imaginary exposure and outcome."
+"An example methods paper","E. Author",2021,10.0000/example003,"A made-up methods paper included only to demonstrate CSV import."
