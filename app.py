@@ -6,7 +6,7 @@ import io
 import pandas as pd
 import streamlit as st
 
-from openmedreview.screening import DECISION_OPTIONS, validate_screening, summarize_decisions
+from openmedreview.screening import DECISION_OPTIONS, validate_screening, summarize_decisions, summarize_dual_screening
 
 st.set_page_config(page_title="OpenMedReview", page_icon="📚", layout="wide")
 
@@ -77,9 +77,20 @@ for index, study in studies.iterrows():
     record_id = f"row-{index}"
     if record_id not in st.session_state.screening_records:
         st.session_state.screening_records[record_id] = {
-            "decision": "Not screened",
-            "exclusion_reason": "",
+            "reviewer_1": {"decision": "Not screened", "exclusion_reason": ""},
+            "reviewer_2": {"decision": "Not screened", "exclusion_reason": ""},
         }
+    else:
+        # Migrate records created by the earlier single-reviewer prototype.
+        previous = st.session_state.screening_records[record_id]
+        if "reviewer_1" not in previous:
+            st.session_state.screening_records[record_id] = {
+                "reviewer_1": {
+                    "decision": previous.get("decision", "Not screened"),
+                    "exclusion_reason": previous.get("exclusion_reason", ""),
+                },
+                "reviewer_2": {"decision": "Not screened", "exclusion_reason": ""},
+            }
 
     saved = st.session_state.screening_records[record_id]
     title = str(study["title"]).strip() or f"Untitled record {index + 1}"
@@ -100,58 +111,102 @@ for index, study in studies.iterrows():
             st.write("**Abstract**")
             st.write(abstract)
 
-        decision = st.selectbox(
-            "Screening decision",
-            options=DECISION_OPTIONS,
-            index=DECISION_OPTIONS.index(saved["decision"]),
-            key=f"decision-{index}-{record_id}",
-        )
-        reason = st.text_input(
-            "Exclusion reason (required only when excluding)",
-            value=saved["exclusion_reason"],
-            key=f"reason-{index}-{record_id}",
-        )
-        st.session_state.screening_records[record_id] = {
-            "decision": decision,
-            "exclusion_reason": reason,
-        }
+        reviewer_columns = st.columns(2)
+        for reviewer_number, reviewer_key in enumerate(("reviewer_1", "reviewer_2")):
+            with reviewer_columns[reviewer_number]:
+                st.markdown(f"**Reviewer {reviewer_number + 1}**")
+                reviewer_saved = saved[reviewer_key]
+                decision = st.selectbox(
+                    "Screening decision",
+                    options=DECISION_OPTIONS,
+                    index=DECISION_OPTIONS.index(reviewer_saved["decision"]),
+                    key=f"{reviewer_key}-decision-{index}",
+                )
+                reason = st.text_input(
+                    "Exclusion reason (required when excluding)",
+                    value=reviewer_saved["exclusion_reason"],
+                    key=f"{reviewer_key}-reason-{index}",
+                )
+                saved[reviewer_key] = {
+                    "decision": decision,
+                    "exclusion_reason": reason,
+                }
 
-st.header("3. Screening progress")
-progress_records = [
-    st.session_state.screening_records[f"row-{index}"]
+        st.session_state.screening_records[record_id] = saved
+
+st.header("3. Dual-reviewer progress")
+reviewer_1_records = [
+    st.session_state.screening_records[f"row-{index}"]["reviewer_1"]
     for index in range(len(studies))
 ]
-summary = summarize_decisions(progress_records)
+reviewer_2_records = [
+    st.session_state.screening_records[f"row-{index}"]["reviewer_2"]
+    for index in range(len(studies))
+]
+summary_1 = summarize_decisions(reviewer_1_records)
+summary_2 = summarize_decisions(reviewer_2_records)
+agreement = summarize_dual_screening([
+    st.session_state.screening_records[f"row-{index}"]
+    for index in range(len(studies))
+])
 
-st.caption("PRISMA-style overview of title/abstract screening — not a complete PRISMA flow diagram.")
-st.progress(summary["progress_percent"] / 100)
-st.write(f"**Screening progress: {summary['progress_percent']}%** ({summary['screened']} of {summary['total']} records have a decision.)")
+st.caption("Each reviewer records decisions independently. Records with matching completed decisions are marked as agreement; mismatches need discussion or adjudication.")
+reviewer_columns = st.columns(2)
+for column, label, summary in [
+    (reviewer_columns[0], "Reviewer 1", summary_1),
+    (reviewer_columns[1], "Reviewer 2", summary_2),
+]:
+    with column:
+        st.markdown(f"**{label}**")
+        st.progress(summary["progress_percent"] / 100)
+        st.write(f"{summary['progress_percent']}% screened ({summary['screened']} / {summary['total']})")
+        st.caption(
+            f"Include: {summary['included']} · Exclude: {summary['excluded']} · "
+            f"Maybe: {summary['maybe']} · Not screened: {summary['not_screened']}"
+        )
 
-metric_columns = st.columns(5)
-metric_columns[0].metric("Records imported", summary["total"])
-metric_columns[1].metric("Not screened", summary["not_screened"])
-metric_columns[2].metric("Include", summary["included"])
-metric_columns[3].metric("Exclude", summary["excluded"])
-metric_columns[4].metric("Maybe / resolve", summary["maybe"])
+st.subheader("Reviewer agreement")
+agreement_columns = st.columns(4)
+agreement_columns[0].metric("Both completed", agreement["completed"])
+agreement_columns[1].metric("Agreement", agreement["agreement"])
+agreement_columns[2].metric("Disagreements", agreement["disagreements"])
+agreement_columns[3].metric("Awaiting second review", agreement["pending"])
+st.write(f"**Agreement among completed pairs: {agreement['agreement_percent']}%**")
+if agreement["disagreements"]:
+    st.warning("Disagreements must be discussed or adjudicated by the research team. The app does not choose a final decision automatically.")
+if agreement["pending"]:
+    st.info("Some records are waiting for one or both reviewers to complete screening.")
 
-st.caption("Include = move to full-text assessment; Exclude = excluded at title/abstract stage; Maybe = needs reviewer discussion or further assessment.")
-
-st.header("4. Export screening results")
+st.header("4. Export dual-reviewer results")
 export_rows = []
 errors = []
 
 for index, study in studies.iterrows():
     record_id = f"row-{index}"
     saved = st.session_state.screening_records[record_id]
-    try:
-        validate_screening(saved["decision"], saved["exclusion_reason"])
-    except ValueError as error:
-        errors.append(f"Record {index + 1}: {error}")
-    export_rows.append({
-        **study.to_dict(),
-        "decision": saved["decision"],
-        "exclusion_reason": saved["exclusion_reason"],
-    })
+    row = study.to_dict()
+    for reviewer_number, reviewer_key in enumerate(("reviewer_1", "reviewer_2"), start=1):
+        reviewer_saved = saved[reviewer_key]
+        try:
+            validate_screening(
+                reviewer_saved["decision"],
+                reviewer_saved["exclusion_reason"],
+            )
+        except ValueError as error:
+            errors.append(f"Record {index + 1}, Reviewer {reviewer_number}: {error}")
+        row[f"reviewer_{reviewer_number}_decision"] = reviewer_saved["decision"]
+        row[f"reviewer_{reviewer_number}_exclusion_reason"] = reviewer_saved["exclusion_reason"]
+
+    first = saved["reviewer_1"]["decision"]
+    second = saved["reviewer_2"]["decision"]
+    if first == "Not screened" or second == "Not screened":
+        status = "Pending"
+    elif first == second:
+        status = "Agreement"
+    else:
+        status = "Disagreement — resolve"
+    row["reviewer_status"] = status
+    export_rows.append(row)
 
 if errors:
     st.warning("Complete the following before exporting:")
@@ -161,9 +216,9 @@ else:
     output = io.StringIO()
     pd.DataFrame(export_rows).to_csv(output, index=False)
     st.download_button(
-        "Download screening results",
+        "Download dual-reviewer results",
         data=output.getvalue().encode("utf-8"),
-        file_name="openmedreview_screening_results.csv",
+        file_name="openmedreview_dual_screening_results.csv",
         mime="text/csv",
         type="primary",
     )
