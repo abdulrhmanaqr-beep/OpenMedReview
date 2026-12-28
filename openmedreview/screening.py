@@ -1,7 +1,8 @@
-"""Small, testable helpers for study screening and progress counts."""
+"""Small, testable helpers for independent study screening."""
 
 DECISION_OPTIONS = ["Not screened", "Include", "Exclude", "Maybe"]
 VALID_DECISIONS = set(DECISION_OPTIONS)
+REVIEWERS = ("reviewer_1", "reviewer_2")
 
 
 def validate_screening(decision: str, exclusion_reason: str = "") -> None:
@@ -24,7 +25,7 @@ def prepare_export(records):
 
 
 def summarize_decisions(records):
-    """Count screening statuses for a PRISMA-style title/abstract overview."""
+    """Count screening statuses for one reviewer."""
     counts = {decision: 0 for decision in DECISION_OPTIONS}
     for record in records:
         decision = record.get("decision", "Not screened")
@@ -42,4 +43,37 @@ def summarize_decisions(records):
         "excluded": counts["Exclude"],
         "maybe": counts["Maybe"],
         "progress_percent": round((screened / total) * 100) if total else 0,
+    }
+
+
+def summarize_dual_screening(records):
+    """Summarize independent reviewer agreement and unresolved records.
+
+    A record is pending until both reviewers have made a decision.
+    A completed record is in agreement when both decisions match;
+    otherwise it is a disagreement requiring resolution.
+    """
+    pending = 0
+    agreement = 0
+    disagreements = 0
+
+    for record in records:
+        first = record.get("reviewer_1", {}).get("decision", "Not screened")
+        second = record.get("reviewer_2", {}).get("decision", "Not screened")
+        if first == "Not screened" or second == "Not screened":
+            pending += 1
+        elif first == second:
+            agreement += 1
+        else:
+            disagreements += 1
+
+    total = len(records)
+    completed = total - pending
+    return {
+        "total": total,
+        "pending": pending,
+        "agreement": agreement,
+        "disagreements": disagreements,
+        "completed": completed,
+        "agreement_percent": round((agreement / completed) * 100) if completed else 0,
     }
