@@ -15,7 +15,8 @@ OpenMedReview is an open-source toolkit to help research teams organize systemat
 4. Require an exclusion reason when a record is excluded.
 5. Export screening decisions to CSV.
 6. Show a PRISMA-style progress summary for imported, screened, not screened, included, excluded, and maybe records.
-7. Provide a small example dataset with fictional records for testing.
+7. Support two independent reviewer decision fields and flag agreement, disagreement, and pending records.
+8. Provide a small example dataset with fictional records for testing.
 
 ## Not in the first version
 - Automated eligibility decisions
