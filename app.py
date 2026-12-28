@@ -6,7 +6,7 @@ import io
 import pandas as pd
 import streamlit as st
 
-from openmedreview.screening import VALID_DECISIONS, validate_screening
+from openmedreview.screening import DECISION_OPTIONS, validate_screening, summarize_decisions
 
 st.set_page_config(page_title="OpenMedReview", page_icon="📚", layout="wide")
 
@@ -77,7 +77,7 @@ for index, study in studies.iterrows():
     record_id = f"row-{index}"
     if record_id not in st.session_state.screening_records:
         st.session_state.screening_records[record_id] = {
-            "decision": "Maybe",
+            "decision": "Not screened",
             "exclusion_reason": "",
         }
 
@@ -102,8 +102,8 @@ for index, study in studies.iterrows():
 
         decision = st.selectbox(
             "Screening decision",
-            options=sorted(VALID_DECISIONS),
-            index=sorted(VALID_DECISIONS).index(saved["decision"]),
+            options=DECISION_OPTIONS,
+            index=DECISION_OPTIONS.index(saved["decision"]),
             key=f"decision-{index}-{record_id}",
         )
         reason = st.text_input(
@@ -116,7 +116,27 @@ for index, study in studies.iterrows():
             "exclusion_reason": reason,
         }
 
-st.header("3. Export screening results")
+st.header("3. Screening progress")
+progress_records = [
+    st.session_state.screening_records[f"row-{index}"]
+    for index in range(len(studies))
+]
+summary = summarize_decisions(progress_records)
+
+st.caption("PRISMA-style overview of title/abstract screening — not a complete PRISMA flow diagram.")
+st.progress(summary["progress_percent"] / 100)
+st.write(f"**Screening progress: {summary['progress_percent']}%** ({summary['screened']} of {summary['total']} records have a decision.)")
+
+metric_columns = st.columns(5)
+metric_columns[0].metric("Records imported", summary["total"])
+metric_columns[1].metric("Not screened", summary["not_screened"])
+metric_columns[2].metric("Include", summary["included"])
+metric_columns[3].metric("Exclude", summary["excluded"])
+metric_columns[4].metric("Maybe / resolve", summary["maybe"])
+
+st.caption("Include = move to full-text assessment; Exclude = excluded at title/abstract stage; Maybe = needs reviewer discussion or further assessment.")
+
+st.header("4. Export screening results")
 export_rows = []
 errors = []
 
