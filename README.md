@@ -4,7 +4,7 @@ An open-source toolkit to simplify systematic reviews and meta-analyses through 
 
 ## Current status
 
-The first prototype supports CSV import, title/abstract screening (Include / Exclude / Maybe), required exclusion reasons, and CSV export.
+The first prototype supports CSV import, title/abstract screening (Not screened / Include / Exclude / Maybe), required exclusion reasons, a PRISMA-style screening progress summary, and CSV export.
 
 ## Run locally
 
@@ -28,6 +28,10 @@ Download `sample_studies.csv` from this repository and upload it in the app. The
 ## Deploy
 
 This app is designed for Streamlit Community Cloud. Create a new app connected to this GitHub repository, select the `main` branch, and set the main file path to `app.py`.
+
+## Screening progress overview
+
+The app reports imported records, screened records, records not yet screened, records marked Include, records marked Exclude, and records marked Maybe. This is a PRISMA-style title/abstract progress overview, not a complete PRISMA flow diagram. Records start as **Not screened** so the progress percentage does not count untouched records as screened.
 
 ## Tests
 
