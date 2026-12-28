@@ -35,9 +35,9 @@ The app reports imported records, screened records, records not yet screened, re
 
 ## Dual-reviewer screening
 
-Select Reviewer 1 or Reviewer 2 before screening. The other reviewer's individual decisions are hidden while the selected reviewer works. The app summarizes completed pairs as agreement or disagreement; it never makes an automatic final decision. Export includes both decisions and a per-record status.
+Select Reviewer 1 or Reviewer 2 before screening. The other reviewer's individual decisions are hidden while the selected reviewer works. The app summarizes completed pairs as agreement or disagreement; it never makes an automatic final decision. Export includes both decisions and a per-record status. The active reviewer is selected from a switch, and the other reviewer's individual choices are hidden during screening.
 
-**Prototype limitation:** decisions currently live in the active Streamlit browser session. This supports sequential screening in one shared session, but does not yet provide separate accounts, secure remote collaboration, or durable project storage. Do not treat it as a production multi-user workflow.
+**Prototype limitation:** decisions currently live in the active Streamlit browser session. This supports sequential screening by two people using the same open browser session, switching between Reviewer 1 and Reviewer 2. It does not yet synchronize separate users or devices, provide authentication, or durably save projects; reloading or closing the session can erase progress. Do not use it as a production remote-collaboration workflow.
 
 ## Tests
 
