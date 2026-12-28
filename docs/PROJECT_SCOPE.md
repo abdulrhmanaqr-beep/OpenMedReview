@@ -11,10 +11,11 @@ OpenMedReview is an open-source toolkit to help research teams organize systemat
 ## Version 0.1 goals
 1. Import study records from a CSV file.
 2. Store basic citation details (title, authors, year, DOI, and abstract).
-3. Record title/abstract screening decisions: include, exclude, or maybe.
+3. Record title/abstract screening decisions: not screened, include, exclude, or maybe.
 4. Require an exclusion reason when a record is excluded.
 5. Export screening decisions to CSV.
-6. Provide a small example dataset with fictional records for testing.
+6. Show a PRISMA-style progress summary for imported, screened, not screened, included, excluded, and maybe records.
+7. Provide a small example dataset with fictional records for testing.
 
 ## Not in the first version
 - Automated eligibility decisions
