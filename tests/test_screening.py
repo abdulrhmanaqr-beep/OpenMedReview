@@ -3,6 +3,7 @@ import unittest
 from openmedreview.screening import (
     prepare_export,
     summarize_decisions,
+    summarize_dual_screening,
     validate_screening,
 )
 
@@ -48,6 +49,33 @@ class ScreeningTests(unittest.TestCase):
         summary = summarize_decisions([])
         self.assertEqual(summary["total"], 0)
         self.assertEqual(summary["progress_percent"], 0)
+
+    def test_dual_screening_pending(self):
+        records = [{
+            "reviewer_1": {"decision": "Include"},
+            "reviewer_2": {"decision": "Not screened"},
+        }]
+        summary = summarize_dual_screening(records)
+        self.assertEqual(summary["pending"], 1)
+        self.assertEqual(summary["completed"], 0)
+
+    def test_dual_screening_agreement(self):
+        records = [{
+            "reviewer_1": {"decision": "Include"},
+            "reviewer_2": {"decision": "Include"},
+        }]
+        summary = summarize_dual_screening(records)
+        self.assertEqual(summary["agreement"], 1)
+        self.assertEqual(summary["agreement_percent"], 100)
+
+    def test_dual_screening_disagreement(self):
+        records = [{
+            "reviewer_1": {"decision": "Include"},
+            "reviewer_2": {"decision": "Exclude"},
+        }]
+        summary = summarize_dual_screening(records)
+        self.assertEqual(summary["disagreements"], 1)
+        self.assertEqual(summary["agreement_percent"], 0)
 
 
 if __name__ == "__main__":
