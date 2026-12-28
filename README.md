@@ -4,7 +4,7 @@ An open-source toolkit to simplify systematic reviews and meta-analyses through 
 
 ## Current status
 
-The first prototype supports CSV import, title/abstract screening (Not screened / Include / Exclude / Maybe), required exclusion reasons, a PRISMA-style screening progress summary, and CSV export.
+The prototype supports CSV import, independent Reviewer 1 / Reviewer 2 title/abstract decisions (Not screened / Include / Exclude / Maybe), required exclusion reasons, a PRISMA-style progress summary, reviewer agreement/disagreement counts, and CSV export.
 
 ## Run locally
 
@@ -32,6 +32,12 @@ This app is designed for Streamlit Community Cloud. Create a new app connected t
 ## Screening progress overview
 
 The app reports imported records, screened records, records not yet screened, records marked Include, records marked Exclude, and records marked Maybe. This is a PRISMA-style title/abstract progress overview, not a complete PRISMA flow diagram. Records start as **Not screened** so the progress percentage does not count untouched records as screened.
+
+## Dual-reviewer screening
+
+Select Reviewer 1 or Reviewer 2 before screening. The other reviewer's individual decisions are hidden while the selected reviewer works. The app summarizes completed pairs as agreement or disagreement; it never makes an automatic final decision. Export includes both decisions and a per-record status.
+
+**Prototype limitation:** decisions currently live in the active Streamlit browser session. This supports sequential screening in one shared session, but does not yet provide separate accounts, secure remote collaboration, or durable project storage. Do not treat it as a production multi-user workflow.
 
 ## Tests
 
