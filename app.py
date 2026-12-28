@@ -1,5 +1,6 @@
 """OpenMedReview: a simple browser-based study screening tool."""
 
+import hashlib
 import io
 
 import pandas as pd
@@ -39,8 +40,16 @@ if uploaded_file is None:
         st.warning("The example dataset is not available in this deployment yet.")
     st.stop()
 
+file_bytes = uploaded_file.getvalue()
+file_fingerprint = hashlib.sha256(file_bytes).hexdigest()
+
+# Reset saved decisions when a different CSV is uploaded.
+if st.session_state.get("file_fingerprint") != file_fingerprint:
+    st.session_state.screening_records = {}
+    st.session_state.file_fingerprint = file_fingerprint
+
 try:
-    studies = pd.read_csv(uploaded_file).fillna("")
+    studies = pd.read_csv(io.BytesIO(file_bytes)).fillna("")
 except Exception as error:
     st.error(f"We could not read this CSV: {error}")
     st.stop()
@@ -64,7 +73,8 @@ st.header("2. Screen studies")
 st.caption(f"{len(studies)} records imported.")
 
 for index, study in studies.iterrows():
-    record_id = str(study.get("DOI") or f"row-{index}")
+    # Row-based IDs keep records separate even when DOI values are duplicated.
+    record_id = f"row-{index}"
     if record_id not in st.session_state.screening_records:
         st.session_state.screening_records[record_id] = {
             "decision": "Maybe",
@@ -111,7 +121,7 @@ export_rows = []
 errors = []
 
 for index, study in studies.iterrows():
-    record_id = str(study.get("DOI") or f"row-{index}")
+    record_id = f"row-{index}"
     saved = st.session_state.screening_records[record_id]
     try:
         validate_screening(saved["decision"], saved["exclusion_reason"])
