@@ -72,6 +72,16 @@ if "screening_records" not in st.session_state:
 st.header("2. Screen studies")
 st.caption(f"{len(studies)} records imported.")
 
+active_reviewer_number = st.radio(
+    "Who is screening now?",
+    options=[1, 2],
+    format_func=lambda value: f"Reviewer {value}",
+    horizontal=True,
+    help="Only the selected reviewer's decision fields are shown. Switch reviewers when the other reviewer is ready to screen.",
+)
+active_reviewer_key = f"reviewer_{active_reviewer_number}"
+st.caption("The other reviewer's individual decisions are hidden while you screen. This prototype stores decisions in the current browser session; it does not yet synchronize separate users or devices.")
+
 for index, study in studies.iterrows():
     # Row-based IDs keep records separate even when DOI values are duplicated.
     record_id = f"row-{index}"
@@ -111,27 +121,22 @@ for index, study in studies.iterrows():
             st.write("**Abstract**")
             st.write(abstract)
 
-        reviewer_columns = st.columns(2)
-        for reviewer_number, reviewer_key in enumerate(("reviewer_1", "reviewer_2")):
-            with reviewer_columns[reviewer_number]:
-                st.markdown(f"**Reviewer {reviewer_number + 1}**")
-                reviewer_saved = saved[reviewer_key]
-                decision = st.selectbox(
-                    "Screening decision",
-                    options=DECISION_OPTIONS,
-                    index=DECISION_OPTIONS.index(reviewer_saved["decision"]),
-                    key=f"{reviewer_key}-decision-{index}",
-                )
-                reason = st.text_input(
-                    "Exclusion reason (required when excluding)",
-                    value=reviewer_saved["exclusion_reason"],
-                    key=f"{reviewer_key}-reason-{index}",
-                )
-                saved[reviewer_key] = {
-                    "decision": decision,
-                    "exclusion_reason": reason,
-                }
-
+        reviewer_saved = saved[active_reviewer_key]
+        decision = st.selectbox(
+            "Screening decision",
+            options=DECISION_OPTIONS,
+            index=DECISION_OPTIONS.index(reviewer_saved["decision"]),
+            key=f"{active_reviewer_key}-decision-{index}",
+        )
+        reason = st.text_input(
+            "Exclusion reason (required when excluding)",
+            value=reviewer_saved["exclusion_reason"],
+            key=f"{active_reviewer_key}-reason-{index}",
+        )
+        saved[active_reviewer_key] = {
+            "decision": decision,
+            "exclusion_reason": reason,
+        }
         st.session_state.screening_records[record_id] = saved
 
 st.header("3. Dual-reviewer progress")
